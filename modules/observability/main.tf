@@ -105,10 +105,10 @@ resource "aws_cloudwatch_dashboard" "overview" {
         width  = 12
         height = 6
         properties = {
-          title   = "RDS CPU & Connections (${var.db_instance_identifier})"
-          region  = var.aws_region
-          stat    = "Average"
-          period  = 300
+          title  = "RDS CPU & Connections (${var.db_instance_identifier})"
+          region = var.aws_region
+          stat   = "Average"
+          period = 300
           metrics = [
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.db_instance_identifier],
             ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", var.db_instance_identifier],
@@ -122,10 +122,10 @@ resource "aws_cloudwatch_dashboard" "overview" {
         width  = 12
         height = 6
         properties = {
-          title   = "RDS Free Storage (Bytes)"
-          region  = var.aws_region
-          stat    = "Average"
-          period  = 300
+          title  = "RDS Free Storage (Bytes)"
+          region = var.aws_region
+          stat   = "Average"
+          period = 300
           metrics = [
             ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", var.db_instance_identifier],
           ]
