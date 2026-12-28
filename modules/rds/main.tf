@@ -43,6 +43,16 @@ variable "deletion_protection" {
   default = true
 }
 
+variable "multi_az" {
+  type    = bool
+  default = true
+}
+
+variable "backup_retention_period" {
+  type    = number
+  default = 7
+}
+
 resource "aws_db_subnet_group" "this" {
   name       = "${var.name}-pg-subnets"
   subnet_ids = var.private_subnet_ids
@@ -77,8 +87,8 @@ resource "aws_db_instance" "this" {
   db_subnet_group_name            = aws_db_subnet_group.this.name
   vpc_security_group_ids          = [aws_security_group.this.id]
   publicly_accessible             = false
-  multi_az                        = true
-  backup_retention_period         = 7
+  multi_az                        = var.multi_az
+  backup_retention_period         = var.backup_retention_period
   deletion_protection             = var.deletion_protection
   skip_final_snapshot             = false
   final_snapshot_identifier       = "${var.name}-pg-final"
@@ -91,4 +101,8 @@ output "endpoint" {
 
 output "secret_arn" {
   value = aws_db_instance.this.master_user_secret[0].secret_arn
+}
+
+output "db_instance_identifier" {
+  value = aws_db_instance.this.identifier
 }

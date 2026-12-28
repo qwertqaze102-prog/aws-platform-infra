@@ -3,47 +3,55 @@
 [![ci](https://github.com/qwertqaze102-prog/aws-platform-infra/actions/workflows/ci.yml/badge.svg)](https://github.com/qwertqaze102-prog/aws-platform-infra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 
-Reusable AWS infrastructure baseline in Terraform (`>= 1.6`, `aws ~> 5.0`) with keyless GitHub Actions OIDC deployment. Designed as a validated reference layout ready to point at a real AWS account (no hardcoded keys or secrets).
+Production-oriented AWS infrastructure baseline in Terraform (`>= 1.6`, `aws ~> 5.0`) with **multi-environment layouts (`dev` / `prod`)**, **keyless GitHub Actions OIDC**, **EKS IRSA**, **VPC Flow Logs**, **zero-NAT S3 Gateway Endpoint**, and **CloudWatch Alarms + Dashboard**. Designed as a validated reference architecture ready to point at a real AWS account (no static keys or secrets).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     GHA["GitHub Actions<br/>OIDC (no static keys)"] --> IAM["IAM Deploy Role<br/>main branch only"]
-    IAM --> STATE["S3 State (encrypted)<br/>+ DynamoDB Lock"]
-    IAM --> VPC["VPC (2 AZs)<br/>public + private subnets"]
+    IAM --> STATE["S3 State (encrypted)<br/>+ DynamoDB Lock (PITR)"]
+    IAM --> VPC["VPC (2 AZs)<br/>Flow Logs + S3 GW EP"]
     VPC --> EKS["EKS 1.31<br/>KMS + IMDSv2 + private API"]
+    EKS --> IRSA["IRSA Roles<br/>EBS CSI + External Secrets"]
     VPC --> RDS["RDS PostgreSQL 16<br/>Multi-AZ + Secrets Manager"]
+    RDS --> CW["CloudWatch Dashboard<br/>+ KMS SNS Alarms"]
     IAM --> ECR["ECR<br/>immutable + scan_on_push"]
 ```
 
-## Layout
+## Modules & environments
 
 | Path | Description |
 | :--- | :--- |
-| `bootstrap/` | S3 remote state bucket (versioned, encrypted, public access blocked), DynamoDB lock table, GitHub Actions OIDC provider, and IAM deploy role |
-| `modules/vpc/` | Multi-AZ VPC, public/private subnets, IGW, NAT Gateway, and route tables |
-| `modules/eks/` | EKS 1.31 cluster with KMS secret encryption, control plane logs, private API endpoint, and managed node group enforcing IMDSv2 and encrypted gp3 volumes |
-| `modules/rds/` | Multi-AZ PostgreSQL 16 in private subnets, `manage_master_user_password = true`, deletion protection, CloudWatch logs, SG scoped to EKS |
+| `bootstrap/` | Versioned/encrypted S3 remote state bucket, DynamoDB lock table (PITR), GitHub Actions OIDC provider, and least-privilege IAM deploy role |
+| `modules/vpc/` | Multi-AZ VPC, public/private subnets, IGW, NAT Gateway, **S3 Gateway Endpoint**, and **VPC Flow Logs** (30-day retention) |
+| `modules/eks/` | EKS 1.31 cluster with KMS secret encryption, full control-plane logs, private API endpoint, IMDSv2-enforced managed node group (`ON_DEMAND`/`SPOT`) |
+| `modules/eks-irsa/` | Cluster OIDC provider + scoped IAM roles for **EBS CSI Driver** and **External Secrets Operator** |
+| `modules/rds/` | PostgreSQL 16 in private subnets, `manage_master_user_password = true`, configurable Multi-AZ & retention, CloudWatch logs, SG scoped to EKS |
+| `modules/observability/` | KMS-encrypted SNS alert topic, RDS CPU/storage/connections CloudWatch Alarms, and CloudWatch overview dashboard |
 | `modules/ecr/` | Immutable ECR repositories with `scan_on_push = true` and untagged image lifecycle expiry |
-| `envs/prod/` | Production root composition wiring all four modules |
-| `.github/workflows/ci.yml` | `terraform fmt -check`, `terraform validate`, `tflint`, and Trivy config scan |
-| `.github/workflows/deploy.yml` | Manual OIDC-authenticated `plan` / `apply` workflow (`vars.AWS_DEPLOY_ROLE_ARN`) |
+| `envs/dev/` | Cost-optimized environment (`SPOT` `t3.small`, single-AZ `db.t4g.micro`, 3-day retention) |
+| `envs/prod/` | HA environment (`ON_DEMAND` `t3.medium`, Multi-AZ `db.t4g.small`, 7-day retention, deletion protection) |
 
-## Usage
+## Docs
 
-1. Apply `bootstrap/` once in your AWS account (providing a globally unique `state_bucket_name`).
-2. Uncomment the `backend "s3"` block in `envs/prod/providers.tf` with the created bucket name.
-3. Copy `envs/prod/terraform.tfvars.example` to `envs/prod/terraform.tfvars` and adjust values.
-4. Set repository variable `AWS_DEPLOY_ROLE_ARN` (and optionally `AWS_REGION`) to run `.github/workflows/deploy.yml` without static AWS credentials.
+- [Architecture & Security Design](./docs/architecture.md)
+- [Disaster Recovery Runbook](./docs/dr-runbook.md)
+- [FinOps & Cost Controls](./docs/finops.md)
 
-## Local validation
+## Quick checks
 
 ```bash
-terraform fmt -check -recursive
-(cd bootstrap && terraform init -backend=false && terraform validate)
-(cd envs/prod && terraform init -backend=false && terraform validate)
+make fmt
+make validate
+make lint
+make scan
 ```
+
+## CI/CD
+
+- **CI ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)):** `terraform fmt -check`, `terraform validate`, `tflint --recursive` across `bootstrap`, `envs/dev`, and `envs/prod`, plus `trivy config`.
+- **Deploy ([`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)):** manual `workflow_dispatch` selecting `dev` or `prod`, authenticating via OIDC (`vars.AWS_DEPLOY_ROLE_ARN`).
 
 ## Related
 
