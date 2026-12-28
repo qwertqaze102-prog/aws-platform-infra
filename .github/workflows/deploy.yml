@@ -6,9 +6,9 @@ on:
       environment:
         description: Target Terraform environment
         required: true
-        default: prod
+        default: dev
         type: choice
-        options: [prod]
+        options: [dev, prod]
       apply:
         description: Run terraform apply (false = plan only)
         required: false

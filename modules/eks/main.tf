@@ -30,6 +30,12 @@ variable "min_size" {
   default = 2
 }
 
+variable "capacity_type" {
+  type        = string
+  description = "ON_DEMAND or SPOT for managed node group"
+  default     = "ON_DEMAND"
+}
+
 variable "max_size" {
   type    = number
   default = 4
@@ -143,6 +149,7 @@ resource "aws_eks_node_group" "default" {
   node_role_arn   = aws_iam_role.node.arn
   subnet_ids      = var.private_subnet_ids
   ami_type        = "AL2023_x86_64_STANDARD"
+  capacity_type   = var.capacity_type
   instance_types  = var.node_instance_types
 
   launch_template {
@@ -173,4 +180,8 @@ output "cluster_endpoint" {
 
 output "cluster_security_group_id" {
   value = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
+}
+
+output "oidc_issuer_url" {
+  value = aws_eks_cluster.this.identity[0].oidc[0].issuer
 }

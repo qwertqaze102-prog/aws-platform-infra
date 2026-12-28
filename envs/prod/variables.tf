@@ -35,3 +35,9 @@ variable "ecr_repositories" {
   type    = list(string)
   default = ["opsforge-api", "opsforge-worker", "nginx-slo-exporter", "pg-backup-ops"]
 }
+
+variable "alert_email" {
+  type        = string
+  description = "Optional SNS email subscription for CloudWatch alarms"
+  default     = ""
+}

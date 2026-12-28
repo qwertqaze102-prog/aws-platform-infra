@@ -22,6 +22,27 @@ module "rds" {
   vpc_id                    = module.vpc.vpc_id
   private_subnet_ids        = module.vpc.private_subnet_ids
   allowed_security_group_id = module.eks.cluster_security_group_id
+  multi_az                  = true
+  backup_retention_period   = 7
+  deletion_protection       = true
+}
+
+module "eks_irsa" {
+  source = "../../modules/eks-irsa"
+
+  name               = var.name
+  oidc_issuer_url    = module.eks.oidc_issuer_url
+  secrets_arn_prefix = "arn:aws:secretsmanager:${var.aws_region}:*:secret:rds!"
+}
+
+module "observability" {
+  source = "../../modules/observability"
+
+  name                   = var.name
+  db_instance_identifier = module.rds.db_instance_identifier
+  eks_cluster_name       = module.eks.cluster_name
+  aws_region             = var.aws_region
+  alert_email            = var.alert_email
 }
 
 module "ecr" {
