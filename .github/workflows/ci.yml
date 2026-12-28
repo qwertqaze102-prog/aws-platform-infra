@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.9.8'
+      - name: Install tflint
+        run: |
+          curl -fsSL https://github.com/terraform-linters/tflint/releases/download/v0.66.0/tflint_linux_amd64.zip -o /tmp/tflint.zip
+          sudo unzip -o /tmp/tflint.zip -d /usr/local/bin
+          tflint --version
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+      - name: Validate and lint roots
+        run: |
+          for dir in bootstrap envs/prod; do
+            echo "=== validate + tflint: $dir ==="
+            (cd "$dir" && terraform init -backend=false -input=false && terraform validate && tflint --recursive)
+          done
+      - name: Trivy Terraform misconfig scan
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:latest config --severity HIGH,CRITICAL --exit-code 0 /src
