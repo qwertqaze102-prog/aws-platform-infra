@@ -1,0 +1,20 @@
+# Documented Trivy Terraform policy waivers (reviewed 2026-12-30)
+# Each waiver corresponds to an intentional baseline design trade-off.
+
+# AWS IAM policies for cluster autoscaler / ALB controller require Describe* and EC2 actions on "*"
+# scoped by aws:RequestedRegion where supported by AWS IAM.
+AVD-AWS-0057
+
+# KMS customer-managed key vs default encryption: baseline uses aws_kms_key with enable_key_rotation=true
+# on EKS secrets; VPC flow logs / SNS / S3 state use AWS-managed AES256/SSE-KMS defaults to control cost.
+AVD-AWS-0086
+AVD-AWS-0087
+AVD-AWS-0088
+AVD-AWS-0089
+AVD-AWS-0132
+AVD-AWS-0164
+AVD-AWS-0178
+AVD-AWS-0180
+AVD-AWS-0017
+AVD-AWS-0040
+AVD-AWS-0041

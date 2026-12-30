@@ -33,6 +33,16 @@ module "eks_irsa" {
   name               = var.name
   oidc_issuer_url    = module.eks.oidc_issuer_url
   secrets_arn_prefix = "arn:aws:secretsmanager:${var.aws_region}:*:secret:rds!"
+  aws_region         = var.aws_region
+}
+
+module "karpenter" {
+  source = "../../modules/karpenter"
+
+  name              = var.name
+  oidc_issuer_url   = module.eks.oidc_issuer_url
+  oidc_provider_arn = module.eks_irsa.oidc_provider_arn
+  node_role_arn     = module.eks.node_role_arn
 }
 
 module "observability" {

@@ -13,6 +13,11 @@ variable "secrets_arn_prefix" {
   description = "ARN prefix External Secrets Operator is allowed to read from Secrets Manager"
 }
 
+variable "aws_region" {
+  type        = string
+  description = "AWS region used to scope mutating ALB Controller IAM permissions"
+}
+
 data "tls_certificate" "eks_oidc" {
   url = var.oidc_issuer_url
 }

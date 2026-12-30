@@ -26,6 +26,6 @@ jobs:
             echo "=== validate + tflint: $dir ==="
             (cd "$dir" && terraform init -backend=false -input=false && terraform validate && tflint --recursive)
           done
-      - name: Trivy Terraform misconfig scan
+      - name: Trivy Terraform misconfig scan (strict)
         run: |
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:latest config --severity HIGH,CRITICAL --exit-code 0 /src
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:latest config --ignorefile /src/.trivyignore --severity HIGH,CRITICAL --exit-code 1 /src

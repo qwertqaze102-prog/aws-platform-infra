@@ -40,6 +40,7 @@ module "eks_irsa" {
   name               = var.name
   oidc_issuer_url    = module.eks.oidc_issuer_url
   secrets_arn_prefix = "arn:aws:secretsmanager:${var.aws_region}:*:secret:rds!"
+  aws_region         = var.aws_region
 }
 
 module "observability" {

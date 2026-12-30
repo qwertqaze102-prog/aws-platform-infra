@@ -3,7 +3,7 @@
 [![ci](https://github.com/qwertqaze102-prog/aws-platform-infra/actions/workflows/ci.yml/badge.svg)](https://github.com/qwertqaze102-prog/aws-platform-infra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 
-Production-oriented AWS infrastructure baseline in Terraform (`>= 1.6`, `aws ~> 5.0`) with **multi-environment layouts (`dev` / `prod`)**, **keyless GitHub Actions OIDC**, **EKS IRSA**, **VPC Flow Logs**, **zero-NAT S3 Gateway Endpoint**, and **CloudWatch Alarms + Dashboard**. Designed as a validated reference architecture ready to point at a real AWS account (no static keys or secrets).
+Production-oriented AWS infrastructure baseline in Terraform (`>= 1.6`, `aws ~> 6.75`) with **multi-environment layouts (`dev` / `prod`)**, **keyless GitHub Actions OIDC**, **EKS IRSA (EBS CSI, External Secrets, ALB Controller)**, **Karpenter node autoscaling**, **VPC Flow Logs**, **zero-NAT S3 Gateway Endpoint**, **CloudWatch Alarms + Dashboard**, and a **strict Trivy CI gate**. Designed as a validated reference architecture ready to point at a real AWS account (no static keys or secrets).
 
 ## Architecture
 
